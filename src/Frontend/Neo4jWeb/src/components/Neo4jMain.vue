@@ -1,78 +1,69 @@
 <script setup lang="ts">
-import { NVL } from '@neo4j-nvl/base'
-import type { NvlOptions } from '@neo4j-nvl/base'
-import { ref, onMounted } from 'vue'
-import { Card } from 'primevue'
-import { GraphData } from './Neo4j/GraphData'
-import type { NeoNode, NeoRelationship } from '@/controllers'
+import { ref, onMounted, inject } from 'vue'
 import Neo4jToolbar from './toolbar/Neo4jToolbar.vue'
+import DetailsCard from './DetailsCard/DetailsCard.vue'
+import type { Mode } from './Neo5jMain.type'
+import { nvlManager } from '@/manager'
+import type { NeoNode, NeoRelationship } from '@/models'
+import { NeoGraphElementsServiceKey } from '@/service'
 
-const containerRef = ref<HTMLElement | null>(null);
+const containerRef = ref<HTMLElement | null>(null)
+const mode = ref<Mode>('Inactive')
+const { initialize, selectedElement } = nvlManager()
 
+// get graph services
+const graphService = inject(NeoGraphElementsServiceKey)
+
+// initialize data
 onMounted(() => {
-  console.log("neo4jContainer", containerRef.value)
   if (containerRef.value) {
-    console.log("Container Found")
-    // const nodes: Node[] = [
-    //   { id: '1', caption: 'Node 1', name: "Keanu Reeves" },
-    //   { id: '2', caption: 'Node 2' },
-    // ];
-    const nodes: NeoNode[] = [
-      { 
-        id: '1', 
-        caption: 'Node 1', 
-        labels: ["Actor", "Person"], 
-        properties: {
-          name: "Keanu Reeves"
-        }  
-      },
-      { 
-        id: '2', 
-        caption: 'Node 2',
-        labels: ["Actor", "Person"],
-        properties: {
-          name: "Harrison Ford"
-        }
-      },
-    ];
+    console.log('Container Found')
 
-//    const relationships: Relationship[] = [{ id: '1-2', from: '1', to: '2', caption: 'RELATES_TO' }];
-    const relationships: NeoRelationship[] = [
-      { id: '1-2',
-        from: "1",
-        to: "2",
-        caption: "RELATES_TO",
-        labels: ["Relates_To"]
-      }
-    ]
-    const options: NvlOptions = {
-      initialZoom: 1,
-      disableWebWorkers: true, // need or wont render all
-      disableTelemetry: true, // prevents cors error
-    };
+    // check graph servies
+    if (graphService) {
+      //load data
+      console.log('graphService Found')
+    }
 
-    // Initialize the NVL instance
-    const nvl = new NVL(containerRef.value, nodes, relationships, options)
-    const gd = new GraphData(nvl);
-    gd.initialize();
+    initialize(containerRef.value)
   }
 })
+
+//#region Toolbar events
+
+// tool bar
+const toolbarAddNode = () => {
+  console.log('toolbar Add Node')
+  mode.value = 'Add'
+  selectedElement.value = { id: '', labels: [], properties: {} } as NeoNode
+}
+
+const toolBarAddRelationship = () => {
+  console.log('toolbar Add relationship')
+  mode.value = 'Add'
+  selectedElement.value = { id: '', from: '', to: '', type: '', properties: {} } as NeoRelationship
+}
+
+//#endregion
+
+//#region "events"
+
+const refreshData = () => {
+  console.log('RefreshData')
+}
+
+//#endregion
 </script>
 <template>
   <div>
-    <div ref="containerRef" style="height: 500px; width: 100%"></div>
-    <Neo4jToolbar />
+    <div ref="containerRef" style="height: 500px; width: 100%; border: 2px white solid"></div>
+    <Neo4jToolbar
+      :mode="mode"
+      @add-node="toolbarAddNode"
+      @add-relationship="toolBarAddRelationship"
+    />
   </div>
-  <div style="height: 500px; width: 500px">
-    <Card>
-      <template #title>Card Title</template>
-      <template #content>
-        <p>
-          Lorem ipsum dolor sit amet, consectetur adipisicing elit. Inventore sed consequuntur error
-          repudiandae numquam deserunt quisquam repellat libero asperiores earum nam nobis, culpa
-          ratione quam perferendis esse, cupiditate neque quas!
-        </p>
-      </template>
-    </Card>
+  <div>
+    <DetailsCard :mode="mode" :entity="selectedElement" @data-changed="refreshData" />
   </div>
 </template>
