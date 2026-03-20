@@ -1,0 +1,53 @@
+services: 
+  init_neo4j_volume:
+    image: "alpine:latest"
+    container_name: init_neo4j
+    command: |
+      mkdir -p /neo4j/logs /neo4j/config /neo4j/data /neo4j/plugins
+    volumes:
+      - neo4j_volume:/neo4j
+
+  neo4j: 
+    image: neo4j:latest
+    container_name: neo4j
+    restart: unless-stopped
+    depends_on: 
+      init_neo4j_volume:
+        condition: service_completed_successfully
+    environment:
+      NEO4J_AUTH: neo4j/password1
+    ports:
+      - 7474:7474
+      - 7687:7687
+    volumes: 
+      - type: volume
+        source: neo4j_volume
+        target: /logs
+        volume: 
+          subpath: logs/
+      - type: volume
+        source: neo4j_volume
+        target: /config
+        volume: 
+          subpath: config/
+      - type: volume
+        source: neo4j_volume
+        target: /data
+        volume: 
+          subpath: data/
+      - type: volume
+        source: neo4j_volume
+        target: /plugins
+        volume: 
+          subpath: plugins/
+    networks:
+      - databases
+
+networks:
+  databases:
+    name: "databases"
+
+volumes:
+  neo4j_volume:
+    driver: local
+    name: neo4j_volume
